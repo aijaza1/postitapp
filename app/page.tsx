@@ -18,8 +18,9 @@ export default function Home() {
     // caching, keep all the posts
     queryKey: ["posts"],
   });
-  if (error) return error;
-  if (isLoading) return "Loading...";
+
+  if (error) return <p>Unable to load posts. Please try again.</p>;
+  if (isLoading) return <p>Loading...</p>;
 
   return (
     <main>

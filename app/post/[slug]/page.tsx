@@ -1,5 +1,6 @@
 "use client";
 
+import { use } from "react";
 import Post from "../../components/Post";
 import AddComment from "../../components/AddComment";
 import Image from "next/image";
@@ -10,23 +11,25 @@ import placeholderImage from "../../images/placeholder.png";
 import { format, formatDistanceToNow, parseISO } from "date-fns";
 
 type URL = {
-  params: {
+  params: Promise<{
     slug: string;
-  };
-  searchParams: string;
+  }>;
 };
 
-//Fetch All posts
+// Fetch post details
 const fetchDetails = async (slug: string) => {
   const response = await axios.get(`/api/posts/${slug}`);
   return response.data;
 };
 
-export default function PostDetail(url: URL) {
+export default function PostDetail({ params }: URL) {
+  const { slug } = use(params);
+
   const { data, isLoading } = useQuery<PostType>({
-    queryKey: ["detail-post"],
-    queryFn: () => fetchDetails(url.params.slug),
+    queryKey: ["detail-post", slug],
+    queryFn: () => fetchDetails(slug),
   });
+
   if (isLoading) return "Loading";
   if (!data) return "Data not available";
 
@@ -37,13 +40,15 @@ export default function PostDetail(url: URL) {
       <Post
         id={data.id}
         name={data.user.name}
-        avatar={imageUrl} // Provide a default image if 'image' is not available
+        avatar={imageUrl}
         postTitle={data.title}
         hearts={data.hearts}
         comments={data.Comment ?? []}
         createdAt={data.createdAt}
       />
-      <AddComment id={data?.id} />
+
+      <AddComment id={data.id} />
+
       {data.Comment &&
         data.Comment.map((comment) => (
           <div key={comment.id} className="ml-8 mb-6 bg-white p-8 rounded-md">
@@ -63,7 +68,6 @@ export default function PostDetail(url: URL) {
 
             <p className="mt-1 text-xs text-black">
               {format(new Date(comment.createdAt), "MMMM d, yyyy")}
-              {/* Display hours ago */}
               {" (" +
                 formatDistanceToNow(parseISO(comment.createdAt)) +
                 " ago)"}
